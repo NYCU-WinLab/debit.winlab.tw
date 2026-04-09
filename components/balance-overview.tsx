@@ -1,0 +1,81 @@
+'use client'
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
+import { Badge } from '@/components/ui/badge'
+import { ChevronRight } from 'lucide-react'
+import type { BalanceEntry } from '@/lib/types'
+
+interface BalanceOverviewProps {
+  iOwe: BalanceEntry[]
+  owedToMe: BalanceEntry[]
+}
+
+function BalanceRow({ entry }: { entry: BalanceEntry }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-md p-2 text-sm hover:bg-muted">
+        <span>{entry.userName ?? '(unknown)'}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-medium">${entry.netAmount}</span>
+          <ChevronRight className="size-4 transition-transform [[data-state=open]_&]:rotate-90" />
+        </div>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="ml-2 border-l pl-3 pb-2">
+          {entry.expenses.map((exp) => (
+            <div
+              key={exp.id}
+              className="flex items-center justify-between py-1 text-xs text-muted-foreground"
+            >
+              <span>{exp.name}</span>
+              <span>${exp.amount}</span>
+            </div>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+export function BalanceOverview({ iOwe, owedToMe }: BalanceOverviewProps) {
+  const totalIOwe = iOwe.reduce((s, e) => s + e.netAmount, 0)
+  const totalOwedToMe = owedToMe.reduce((s, e) => s + e.netAmount, 0)
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="rounded-lg border p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-medium">你欠別人</h3>
+          {totalIOwe > 0 && (
+            <Badge variant="secondary">${totalIOwe}</Badge>
+          )}
+        </div>
+        {iOwe.length === 0 ? (
+          <p className="text-xs text-muted-foreground">沒有欠款 🎉</p>
+        ) : (
+          iOwe.map((entry) => <BalanceRow key={entry.userId} entry={entry} />)
+        )}
+      </div>
+
+      <div className="rounded-lg border p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-medium">別人欠你</h3>
+          {totalOwedToMe > 0 && (
+            <Badge variant="secondary">${totalOwedToMe}</Badge>
+          )}
+        </div>
+        {owedToMe.length === 0 ? (
+          <p className="text-xs text-muted-foreground">沒有人欠你錢</p>
+        ) : (
+          owedToMe.map((entry) => (
+            <BalanceRow key={entry.userId} entry={entry} />
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
