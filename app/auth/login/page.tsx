@@ -22,7 +22,7 @@ export default function LoginPage() {
       provider: 'keycloak',
       options: {
         scopes: 'openid',
-        redirectTo: `${window.location.origin}/auth/oauth?next=/`,
+        redirectTo: `${window.location.origin}/auth/oauth`,
       },
     })
 
