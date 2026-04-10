@@ -18,10 +18,11 @@ export function useMySettlements() {
   return useQuery({
     queryKey: queryKeys.settlements.mine(),
     queryFn: async () => {
+      if (!user) return [] as SettlementWithNames[]
       const { data, error } = await supabase
         .from('debit_settlements')
         .select('*')
-        .or(`from_user_id.eq.${user!.id},to_user_id.eq.${user!.id}`)
+        .or(`from_user_id.eq.${user.id},to_user_id.eq.${user.id}`)
         .is('settled_at', null)
         .order('created_at', { ascending: false })
 
@@ -60,6 +61,8 @@ export function useConfirmSettlement() {
 
   return useMutation({
     mutationFn: async (settlementId: string) => {
+      if (!user) throw new Error('Not authenticated')
+
       const { data: settlement } = await supabase
         .from('debit_settlements')
         .select('from_user_id, to_user_id')
@@ -68,12 +71,12 @@ export function useConfirmSettlement() {
 
       if (!settlement) throw new Error('Settlement not found')
 
-      if (settlement.from_user_id === user!.id) {
+      if (settlement.from_user_id === user.id) {
         const { error } = await supabase.rpc('confirm_settlement_from', {
           p_settlement_id: settlementId,
         })
         if (error) throw error
-      } else if (settlement.to_user_id === user!.id) {
+      } else if (settlement.to_user_id === user.id) {
         const { error } = await supabase.rpc('confirm_settlement_to', {
           p_settlement_id: settlementId,
         })

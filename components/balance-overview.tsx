@@ -47,7 +47,7 @@ export function BalanceOverview({ iOwe, owedToMe }: BalanceOverviewProps) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="rounded-lg border p-4">
+      <div className="rounded-3xl border p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-medium">你欠別人</h3>
           {totalIOwe > 0 && (
@@ -61,7 +61,7 @@ export function BalanceOverview({ iOwe, owedToMe }: BalanceOverviewProps) {
         )}
       </div>
 
-      <div className="rounded-lg border p-4">
+      <div className="rounded-3xl border p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-medium">別人欠你</h3>
           {totalOwedToMe > 0 && (

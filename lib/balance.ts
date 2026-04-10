@@ -1,0 +1,90 @@
+import type { Balances, BalanceEntry, BalanceExpense } from '@/lib/types'
+
+interface ExpenseItemRow {
+  id: string
+  debtor_id: string
+  amount: number
+  expense: {
+    id: string
+    name: string
+    creator_id: string
+    created_at: string
+  }
+}
+
+export function getUnsettledPeriodStart(latestPeriod: string | null): string {
+  if (!latestPeriod) return '1970-01-01T00:00:00Z'
+
+  const match = latestPeriod.match(/^(\d{4})-(\d{2})$/)
+  if (!match) return '1970-01-01T00:00:00Z'
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const nextMonth = month === 12 ? 1 : month + 1
+  const nextYear = month === 12 ? year + 1 : year
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-01T00:00:00Z`
+}
+
+export function computeBalances(
+  items: ExpenseItemRow[],
+  userId: string,
+  nameMap: Map<string, string | null>
+): Balances {
+  const balanceMap = new Map<
+    string,
+    { net: number; expenses: Map<string, BalanceExpense> }
+  >()
+
+  for (const item of items) {
+    const { expense } = item
+    const amount = Number(item.amount)
+    let otherId: string
+    let sign: number
+
+    if (expense.creator_id === userId) {
+      otherId = item.debtor_id
+      sign = 1
+    } else if (item.debtor_id === userId) {
+      otherId = expense.creator_id
+      sign = -1
+    } else {
+      continue
+    }
+
+    const entry = balanceMap.get(otherId) ?? { net: 0, expenses: new Map() }
+    entry.net += sign * amount
+
+    const existing = entry.expenses.get(expense.id)
+    if (existing) {
+      existing.amount += amount
+    } else {
+      entry.expenses.set(expense.id, {
+        id: expense.id,
+        name: expense.name,
+        amount,
+        createdAt: expense.created_at,
+      })
+    }
+    balanceMap.set(otherId, entry)
+  }
+
+  const iOwe: BalanceEntry[] = []
+  const owedToMe: BalanceEntry[] = []
+
+  for (const [uid, { net, expenses }] of balanceMap) {
+    if (net === 0) continue
+    const entry: BalanceEntry = {
+      userId: uid,
+      userName: nameMap.get(uid) ?? null,
+      netAmount: Math.abs(net),
+      expenses: Array.from(expenses.values()),
+    }
+    if (net > 0) owedToMe.push(entry)
+    else iOwe.push(entry)
+  }
+
+  iOwe.sort((a, b) => b.netAmount - a.netAmount)
+  owedToMe.sort((a, b) => b.netAmount - a.netAmount)
+
+  return { iOwe, owedToMe }
+}

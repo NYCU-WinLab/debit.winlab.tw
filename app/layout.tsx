@@ -1,4 +1,10 @@
+import type { Metadata } from 'next'
 import { Geist_Mono, Inter } from 'next/font/google'
+
+export const metadata: Metadata = {
+  title: 'debit.winlab.tw',
+  description: 'WinLab 分帳系統',
+}
 
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'

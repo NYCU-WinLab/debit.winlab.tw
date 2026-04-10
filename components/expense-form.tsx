@@ -1,16 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -30,17 +24,12 @@ interface DebtorRow {
   amount: string
 }
 
-interface ExpenseDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+interface ExpenseFormProps {
   expense?: Expense | null
+  onClose: () => void
 }
 
-export function ExpenseDialog({
-  open,
-  onOpenChange,
-  expense,
-}: ExpenseDialogProps) {
+export function ExpenseForm({ expense, onClose }: ExpenseFormProps) {
   const { user } = useAuth()
   const { data: members = [] } = useMembers()
   const createExpense = useCreateExpense()
@@ -66,12 +55,8 @@ export function ExpenseDialog({
           amount: String(item.amount),
         }))
       )
-    } else {
-      setName('')
-      setDescription('')
-      setRows([{ key: crypto.randomUUID(), debtorId: '', amount: '' }])
     }
-  }, [expense, open])
+  }, [expense])
 
   const addRow = () => {
     setRows([...rows, { key: crypto.randomUUID(), debtorId: '', amount: '' }])
@@ -87,7 +72,6 @@ export function ExpenseDialog({
   }
 
   const total = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
-
   const selectedDebtorIds = rows.map((r) => r.debtorId).filter(Boolean)
 
   const handleSave = async () => {
@@ -119,9 +103,13 @@ export function ExpenseDialog({
         })
         toast.success('分帳已建立')
       }
-      onOpenChange(false)
-    } catch {
-      toast.error('操作失敗，請再試一次')
+      onClose()
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message
+        ?? (err as { details?: string })?.details
+        ?? JSON.stringify(err)
+      console.error('expense save error:', JSON.stringify(err, null, 2))
+      toast.error(`操作失敗：${msg}`)
     }
   }
 
@@ -130,7 +118,7 @@ export function ExpenseDialog({
     try {
       await deleteExpense.mutateAsync(expense.id)
       toast.success('分帳已刪除')
-      onOpenChange(false)
+      onClose()
     } catch {
       toast.error('刪除失敗')
     }
@@ -140,82 +128,85 @@ export function ExpenseDialog({
     createExpense.isPending || updateExpense.isPending || deleteExpense.isPending
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? '編輯分帳' : '新增分帳'}</DialogTitle>
-        </DialogHeader>
-
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">名稱</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="例：4/9 午餐"
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="description">備註（選填）</Label>
-            <Input
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="例：鼎泰豐"
-            />
-          </div>
-
-          <Separator />
-
-          <div className="grid gap-3">
-            <Label>分帳明細</Label>
-            {rows.map((row) => (
-              <div key={row.key} className="flex items-center gap-2">
-                <div className="flex-1">
-                  <MemberSelect
-                    members={members}
-                    value={row.debtorId}
-                    onSelect={(id) => updateRow(row.key, 'debtorId', id)}
-                    excludeIds={[
-                      user?.id ?? '',
-                      ...selectedDebtorIds.filter((id) => id !== row.debtorId),
-                    ]}
-                  />
-                </div>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  className="w-24"
-                  value={row.amount}
-                  onChange={(e) => updateRow(row.key, 'amount', e.target.value)}
-                  placeholder="金額"
-                />
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => removeRow(row.key)}
-                  disabled={rows.length <= 1}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            ))}
-
-            <Button variant="outline" size="sm" onClick={addRow}>
-              <Plus />
-              新增
-            </Button>
-          </div>
-
-          <div className="text-right text-sm text-muted-foreground">
-            合計：${total}
-          </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">
+          {isEdit ? '編輯分帳' : '新增分帳'}
+        </CardTitle>
+        <CardAction>
+          <Button variant="ghost" size="icon-sm" onClick={onClose}>
+            <X />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="name">名稱</Label>
+          <Input
+            id="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="名稱"
+          />
         </div>
 
-        <DialogFooter className="gap-2">
+        <div className="grid gap-2">
+          <Label htmlFor="description">備註（選填）</Label>
+          <Input
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="備註"
+          />
+        </div>
+
+        <Separator />
+
+        <div className="grid gap-3">
+          <Label>分帳明細</Label>
+          {rows.map((row) => (
+            <div key={row.key} className="flex items-center gap-2">
+              <div className="flex-1">
+                <MemberSelect
+                  members={members}
+                  value={row.debtorId}
+                  onSelect={(id) => updateRow(row.key, 'debtorId', id)}
+                  excludeIds={[
+                    user?.id ?? '',
+                    ...selectedDebtorIds.filter((id) => id !== row.debtorId),
+                  ]}
+                />
+              </div>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                className="w-24"
+                value={row.amount}
+                onChange={(e) => updateRow(row.key, 'amount', e.target.value)}
+                placeholder="金額"
+              />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => removeRow(row.key)}
+                disabled={rows.length <= 1}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+
+          <Button variant="outline" size="sm" onClick={addRow}>
+            <Plus />
+            新增
+          </Button>
+        </div>
+
+      </CardContent>
+      <CardFooter className="justify-between">
+        <span className="text-sm text-muted-foreground">合計：${total}</span>
+        <div className="flex gap-2">
           {isEdit && (
             <Button
               variant="destructive"
@@ -228,8 +219,8 @@ export function ExpenseDialog({
           <Button onClick={handleSave} disabled={isPending}>
             {isPending ? '處理中...' : '儲存'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </CardFooter>
+    </Card>
   )
 }

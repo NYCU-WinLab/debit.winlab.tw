@@ -13,10 +13,11 @@ export function useMyExpenses() {
   return useQuery({
     queryKey: queryKeys.expenses.mine(),
     queryFn: async () => {
+      if (!user) return []
       const { data, error } = await supabase
         .from('debit_expenses')
         .select('*, items:debit_expense_items(id, debtor_id, amount)')
-        .eq('creator_id', user!.id)
+        .eq('creator_id', user.id)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -38,26 +39,14 @@ export function useCreateExpense() {
 
   return useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      const { data: expense, error: expenseError } = await supabase
-        .from('debit_expenses')
-        .insert({ name: input.name, description: input.description || null })
-        .select()
-        .single()
+      const { data, error } = await supabase.rpc('create_expense', {
+        p_name: input.name,
+        p_description: input.description || null,
+        p_items: JSON.stringify(input.items),
+      })
 
-      if (expenseError) throw expenseError
-
-      const { error: itemsError } = await supabase
-        .from('debit_expense_items')
-        .insert(
-          input.items.map((item) => ({
-            expense_id: expense.id,
-            debtor_id: item.debtor_id,
-            amount: item.amount,
-          }))
-        )
-
-      if (itemsError) throw itemsError
-      return expense
+      if (error) throw error
+      return data as string
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.expenses.all })
@@ -76,33 +65,14 @@ export function useUpdateExpense() {
 
   return useMutation({
     mutationFn: async (input: UpdateExpenseInput) => {
-      const { error: expenseError } = await supabase
-        .from('debit_expenses')
-        .update({ name: input.name, description: input.description || null })
-        .eq('id', input.id)
+      const { error } = await supabase.rpc('update_expense', {
+        p_expense_id: input.id,
+        p_name: input.name,
+        p_description: input.description || null,
+        p_items: JSON.stringify(input.items),
+      })
 
-      if (expenseError) throw expenseError
-
-      const { error: deleteError } = await supabase
-        .from('debit_expense_items')
-        .delete()
-        .eq('expense_id', input.id)
-
-      if (deleteError) throw deleteError
-
-      if (input.items.length > 0) {
-        const { error: itemsError } = await supabase
-          .from('debit_expense_items')
-          .insert(
-            input.items.map((item) => ({
-              expense_id: input.id,
-              debtor_id: item.debtor_id,
-              amount: item.amount,
-            }))
-          )
-
-        if (itemsError) throw itemsError
-      }
+      if (error) throw error
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.expenses.all })

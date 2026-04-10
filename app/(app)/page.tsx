@@ -3,10 +3,9 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { BalanceOverview } from '@/components/balance-overview'
 import { ExpenseCard } from '@/components/expense-card'
-import { ExpenseDialog } from '@/components/expense-dialog'
+import { ExpenseForm } from '@/components/expense-form'
 import { SettlementCard } from '@/components/settlement-card'
 import { useAuth } from '@/contexts/auth-context'
 import { useBalances } from '@/hooks/use-balances'
@@ -22,7 +21,7 @@ export default function HomePage() {
   const { data: settlements } = useMySettlements()
   const { data: members = [] } = useMembers()
 
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [showForm, setShowForm] = useState(false)
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
 
   if (loading) {
@@ -37,12 +36,17 @@ export default function HomePage() {
 
   const handleEdit = (expense: Expense) => {
     setEditingExpense(expense)
-    setDialogOpen(true)
+    setShowForm(true)
   }
 
   const handleNew = () => {
     setEditingExpense(null)
-    setDialogOpen(true)
+    setShowForm(true)
+  }
+
+  const handleClose = () => {
+    setShowForm(false)
+    setEditingExpense(null)
   }
 
   return (
@@ -65,16 +69,24 @@ export default function HomePage() {
         </section>
       )}
 
-      <Separator />
 
       <section>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-col items-center gap-2">
           <h2 className="text-sm font-medium">我的分帳</h2>
-          <Button size="sm" onClick={handleNew}>
-            <Plus />
-            新增
-          </Button>
+          {!showForm && (
+            <Button size="sm" onClick={handleNew}>
+              <Plus />
+              新增
+            </Button>
+          )}
         </div>
+
+        {showForm && (
+          <div className="mb-4">
+            <ExpenseForm expense={editingExpense} onClose={handleClose} />
+          </div>
+        )}
+
         {!expenses || expenses.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             還沒有任何分帳紀錄
@@ -92,12 +104,6 @@ export default function HomePage() {
           </div>
         )}
       </section>
-
-      <ExpenseDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        expense={editingExpense}
-      />
     </div>
   )
 }
