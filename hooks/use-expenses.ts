@@ -42,7 +42,7 @@ export function useCreateExpense() {
       const { data, error } = await supabase.rpc('create_expense', {
         p_name: input.name,
         p_description: input.description || null,
-        p_items: JSON.stringify(input.items),
+        p_items: input.items,
       })
 
       if (error) throw error
@@ -69,7 +69,7 @@ export function useUpdateExpense() {
         p_expense_id: input.id,
         p_name: input.name,
         p_description: input.description || null,
-        p_items: JSON.stringify(input.items),
+        p_items: input.items,
       })
 
       if (error) throw error
