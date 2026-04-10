@@ -1,21 +1,39 @@
-# Next.js template
+```
+██████╗ ███████╗██████╗ ██╗████████╗
+██╔══██╗██╔════╝██╔══██╗██║╚══██╔══╝
+██║  ██║█████╗  ██████╔╝██║   ██║   
+██║  ██║██╔══╝  ██╔══██╗██║   ██║   
+██████╔╝███████╗██████╔╝██║   ██║   
+╚═════╝ ╚══════╝╚═════╝ ╚═╝   ╚═╝
+```
 
-This is a Next.js template with shadcn/ui.
+# debit.winlab.tw
 
-## Adding components
+Split bills, not friendships. WinLab's bill-splitting app that tracks who owes whom and settles monthly.
 
-To add components to your app, run the following command:
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router)
+- **Backend**: Supabase (Postgres + Auth via Keycloak SSO)
+- **Styling**: Tailwind CSS v4 + shadcn/ui (radix-luma)
+- **Package Manager**: Bun
+
+## Getting Started
 
 ```bash
-npx shadcn@latest add button
+bun install
+bun dev
 ```
 
-This will place the ui components in the `components` directory.
+## Environment Variables
 
-## Using components
+Create a `.env.local` file:
 
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
 ```
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
+```
+
+## License
+
+[MIT](LICENSE.md) — because money is already complicated enough without licensing drama
