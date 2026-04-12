@@ -33,7 +33,7 @@ export function computeBalances(
 ): Balances {
   const balanceMap = new Map<
     string,
-    { net: number; expenses: Map<string, BalanceExpense> }
+    { net: number; total: number; expenses: Map<string, BalanceExpense> }
   >()
 
   for (const item of items) {
@@ -53,7 +53,8 @@ export function computeBalances(
       continue
     }
 
-    const entry = balanceMap.get(otherId) ?? { net: 0, expenses: new Map() }
+    const entry = balanceMap.get(otherId) ?? { net: 0, total: 0, expenses: new Map() }
+    entry.total += sign * amount
     if (!isPaid) {
       entry.net += sign * amount
     }
@@ -72,15 +73,15 @@ export function computeBalances(
   const iOwe: BalanceEntry[] = []
   const owedToMe: BalanceEntry[] = []
 
-  for (const [uid, { net, expenses }] of balanceMap) {
-    if (net === 0) continue
+  for (const [uid, { net, total, expenses }] of balanceMap) {
+    if (total === 0) continue
     const entry: BalanceEntry = {
       userId: uid,
       userName: nameMap.get(uid) ?? null,
       netAmount: Math.abs(net),
       expenses: Array.from(expenses.values()),
     }
-    if (net > 0) owedToMe.push(entry)
+    if (total > 0) owedToMe.push(entry)
     else iOwe.push(entry)
   }
 
