@@ -4,6 +4,7 @@ interface ExpenseItemRow {
   id: string
   debtor_id: string
   amount: number
+  paid_at: string | null
   expense: {
     id: string
     name: string
@@ -38,6 +39,7 @@ export function computeBalances(
   for (const item of items) {
     const { expense } = item
     const amount = Number(item.amount)
+    const isPaid = !!item.paid_at
     let otherId: string
     let sign: number
 
@@ -52,19 +54,18 @@ export function computeBalances(
     }
 
     const entry = balanceMap.get(otherId) ?? { net: 0, expenses: new Map() }
-    entry.net += sign * amount
-
-    const existing = entry.expenses.get(expense.id)
-    if (existing) {
-      existing.amount += amount
-    } else {
-      entry.expenses.set(expense.id, {
-        id: expense.id,
-        name: expense.name,
-        amount,
-        createdAt: expense.created_at,
-      })
+    if (!isPaid) {
+      entry.net += sign * amount
     }
+
+    entry.expenses.set(`${expense.id}:${item.id}`, {
+      id: expense.id,
+      itemId: item.id,
+      name: expense.name,
+      amount,
+      paidAt: item.paid_at,
+      createdAt: expense.created_at,
+    })
     balanceMap.set(otherId, entry)
   }
 

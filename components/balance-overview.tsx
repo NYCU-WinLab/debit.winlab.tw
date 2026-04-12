@@ -5,8 +5,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ChevronRight } from 'lucide-react'
+import { useMarkItemPaid } from '@/hooks/use-expenses'
 import type { BalanceEntry } from '@/lib/types'
 
 interface BalanceOverviewProps {
@@ -14,7 +16,15 @@ interface BalanceOverviewProps {
   owedToMe: BalanceEntry[]
 }
 
-function BalanceRow({ entry }: { entry: BalanceEntry }) {
+function BalanceRow({
+  entry,
+  showPaidToggle,
+}: {
+  entry: BalanceEntry
+  showPaidToggle?: boolean
+}) {
+  const markPaid = useMarkItemPaid()
+
   return (
     <Collapsible>
       <CollapsibleTrigger className="flex w-full items-center justify-between rounded-md p-2 text-sm hover:bg-muted">
@@ -26,15 +36,35 @@ function BalanceRow({ entry }: { entry: BalanceEntry }) {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="ml-2 border-l pl-3 pb-2">
-          {entry.expenses.map((exp) => (
-            <div
-              key={exp.id}
-              className="flex items-center justify-between py-1 text-xs text-muted-foreground"
-            >
-              <span>{exp.name}</span>
-              <span>${exp.amount}</span>
-            </div>
-          ))}
+          {entry.expenses.map((exp) => {
+            const isPaid = !!exp.paidAt
+            return (
+              <div
+                key={exp.itemId}
+                className="flex items-center justify-between py-1 text-xs text-muted-foreground"
+              >
+                <div className="flex items-center gap-2">
+                  {showPaidToggle && (
+                    <Checkbox
+                      checked={isPaid}
+                      onCheckedChange={(checked) => {
+                        markPaid.mutate({
+                          itemId: exp.itemId,
+                          paid: !!checked,
+                        })
+                      }}
+                    />
+                  )}
+                  <span className={isPaid ? 'line-through opacity-50' : ''}>
+                    {exp.name}
+                  </span>
+                </div>
+                <span className={isPaid ? 'line-through opacity-50' : ''}>
+                  ${exp.amount}
+                </span>
+              </div>
+            )
+          })}
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -57,7 +87,9 @@ export function BalanceOverview({ iOwe, owedToMe }: BalanceOverviewProps) {
         {iOwe.length === 0 ? (
           <p className="text-xs text-muted-foreground">沒有欠款 🎉</p>
         ) : (
-          iOwe.map((entry) => <BalanceRow key={entry.userId} entry={entry} />)
+          iOwe.map((entry) => (
+            <BalanceRow key={entry.userId} entry={entry} />
+          ))
         )}
       </div>
 
@@ -72,7 +104,7 @@ export function BalanceOverview({ iOwe, owedToMe }: BalanceOverviewProps) {
           <p className="text-xs text-muted-foreground">沒有人欠你錢</p>
         ) : (
           owedToMe.map((entry) => (
-            <BalanceRow key={entry.userId} entry={entry} />
+            <BalanceRow key={entry.userId} entry={entry} showPaidToggle />
           ))
         )}
       </div>

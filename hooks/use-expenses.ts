@@ -81,6 +81,24 @@ export function useUpdateExpense() {
   })
 }
 
+export function useMarkItemPaid() {
+  const supabase = createClient()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ itemId, paid }: { itemId: string; paid: boolean }) => {
+      const { error } = await supabase.rpc('mark_item_paid', {
+        p_item_id: itemId,
+        p_paid: paid,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.balances.all })
+    },
+  })
+}
+
 export function useDeleteExpense() {
   const supabase = createClient()
   const queryClient = useQueryClient()

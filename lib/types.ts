@@ -34,8 +34,10 @@ export interface Settlement {
 
 export interface BalanceExpense {
   id: string
+  itemId: string
   name: string
   amount: number
+  paidAt: string | null
   createdAt: string
 }
 

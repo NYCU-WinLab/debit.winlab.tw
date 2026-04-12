@@ -28,7 +28,7 @@ export function useBalances() {
       const { data: items, error } = await supabase
         .from('debit_expense_items')
         .select(
-          'id, debtor_id, amount, expense:debit_expenses!inner(id, name, creator_id, created_at)'
+          'id, debtor_id, amount, paid_at, expense:debit_expenses!inner(id, name, creator_id, created_at)'
         )
         .gte('expense.created_at', periodStart)
 
